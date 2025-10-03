@@ -10,22 +10,25 @@ var ErrNotGitRepository = errors.New("not git repository")
 
 // pathで指定したリポジトリのルートディレクトリを返す
 func FindGitRoot(path string) (string, error) {
-	files, err := ioutil.ReadDir(path)
+	absPath, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
-	}
-	for _, file := range files {
-		if file.IsDir() && file.Name() == ".git" {
-			return path, nil
-		}
-	}
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
-	}
-	if abs == "/" {
-		return "", ErrNotGitRepository
 	}
 
-	return FindGitRoot(filepath.Join(path, ".."))
+	for {
+		files, err := ioutil.ReadDir(absPath)
+		if err == nil {
+			for _, file := range files {
+				if file.IsDir() && file.Name() == ".git" {
+					return absPath, nil
+				}
+			}
+		}
+
+		parent := filepath.Dir(absPath)
+		if parent == absPath { // Reached the root directory
+			return "", ErrNotGitRepository
+		}
+		absPath = parent
+	}
 }

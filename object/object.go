@@ -22,6 +22,23 @@ func (o *Object) Header() []byte {
 	return []byte(fmt.Sprintf("%s %d\x00", o.Type, o.Size))
 }
 
+// NewObject creates a new Object instance.
+func NewObject(objectType Type, data []byte) *Object {
+	size := len(data)
+	header := []byte(fmt.Sprintf("%s %d\x00", objectType, size))
+
+	// Create a temporary buffer to calculate hash from
+	fullContent := append(header, data...)
+	hash := sha1.Sum(fullContent)
+
+	return &Object{
+		Hash: hash[:],
+		Type: objectType,
+		Size: size,
+		Data: data,
+	}
+}
+
 // ReadObjectはio.Readerから*Objectを読み込んで返す.
 func ReadObject(r io.Reader) (*Object, error) {
 	checkSum := sha1.New()

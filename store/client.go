@@ -30,6 +30,34 @@ func NewClient(path string) (*Client, error) {
 	}, nil
 }
 
+// WriteObjectはobjectをobjectDirに書き込む
+func (c *Client) WriteObject(obj *object.Object) error {
+	hashString := obj.Hash.String()
+	objectDir := filepath.Join(c.objectDir, hashString[:2])
+	if err := os.MkdirAll(objectDir, 0755); err != nil {
+		return err
+	}
+
+	objectPath := filepath.Join(objectDir, hashString[2:])
+	objectFile, err := os.Create(objectPath)
+	if err != nil {
+		return err
+	}
+	defer objectFile.Close()
+
+	zw := zlib.NewWriter(objectFile)
+	defer zw.Close()
+
+	if _, err := zw.Write(obj.Header()); err != nil {
+		return err
+	}
+	if _, err := zw.Write(obj.Data); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 // hashで指定したobjectを返す
 func (c *Client) GetObject(hash sha.SHA1) (*object.Object, error) {
 	hashString := hash.String()
